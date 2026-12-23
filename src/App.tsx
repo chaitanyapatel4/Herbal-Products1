@@ -56,27 +56,9 @@ import {
   TradePort
 } from "./data/products";
 import { COA_RECORDS } from "./data/coaData";
+import { AdminPortal } from "./components/AdminPortal";
 // @ts-ignore
 import heroImage from "./assets/images/herbal_export_hero_1784589481051.jpg";
-
-interface InquiryRecord {
-  id: string;
-  buyerName: string;
-  companyName: string;
-  email: string;
-  phone: string;
-  whatsapp: string;
-  country: string;
-  destinationPort: string;
-  shippingTerms: string;
-  currencyCode: string;
-  notes: string;
-  products: { productId: number; productName: string; quantityKg: number; unitFobUsd: number }[];
-  totalWeight: number;
-  estTotalPriceUsd: number;
-  createdAt: string;
-  status: string;
-}
 
 export function App() {
   // Navigation tabs
@@ -134,13 +116,6 @@ We export 13 premium botanical powders directly from Gujarat, India to importers
   const [isChatLoading, setIsChatLoading] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
-  // Admin Dashboard State
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
-  const [adminPasscode, setAdminPasscode] = useState("");
-  const [adminError, setAdminError] = useState("");
-  const [inquiriesList, setInquiriesList] = useState<InquiryRecord[]>([]);
-  const [selectedAdminInquiry, setSelectedAdminInquiry] = useState<InquiryRecord | null>(null);
-
   // Categories list
   const categories = ["All", "Immunity & Vitality", "Skin & Beauty", "Digestion & Detox", "Wellness & Strength"];
 
@@ -162,28 +137,6 @@ We export 13 premium botanical powders directly from Gujarat, India to importers
       chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }
   }, [chatMessages, activeTab]);
-
-  // Load admin inquiries when admin tab is accessed
-  useEffect(() => {
-    if (activeTab === "admin" && isAdminAuthenticated) {
-      fetchAdminInquiries();
-    }
-  }, [activeTab, isAdminAuthenticated]);
-
-  const fetchAdminInquiries = async () => {
-    try {
-      const res = await fetch("/api/inquiries");
-      if (res.ok) {
-        const data = await res.json();
-        setInquiriesList(data);
-        if (data.length > 0 && !selectedAdminInquiry) {
-          setSelectedAdminInquiry(data[0]);
-        }
-      }
-    } catch (err) {
-      console.error("Failed to fetch admin inquiries", err);
-    }
-  };
 
   // Helper currency conversion formatter
   const formatPrice = (usdAmount: number) => {
@@ -341,22 +294,6 @@ We export 13 premium botanical powders directly from Gujarat, India to importers
     } finally {
       setIsSubmittingInquiry(false);
     }
-  };
-
-  // Admin Login Handler
-  const handleAdminLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (adminPasscode === "admin" || adminPasscode === "7806990108") {
-      setIsAdminAuthenticated(true);
-      setAdminError("");
-    } else {
-      setAdminError("Invalid exporter passcode. Please try 'admin' or contact Chaitanya Patel.");
-    }
-  };
-
-  const handleAdminLogout = () => {
-    setIsAdminAuthenticated(false);
-    setAdminPasscode("");
   };
 
   return (
@@ -1570,7 +1507,7 @@ We export 13 premium botanical powders directly from Gujarat, India to importers
                   </div>
                   <div>
                     <h3 className="font-serif font-bold text-sm md:text-base">AI Global Export Advisor</h3>
-                    <p className="text-[10px] text-amber-300 font-mono">Gemini 3.5 Flash • Multi-lingual Trade AI</p>
+                    <p className="text-[10px] text-amber-300 font-mono">Multi-lingual Global Trade Desk • 24/7 Export Support</p>
                   </div>
                 </div>
 
@@ -1684,110 +1621,7 @@ We export 13 premium botanical powders directly from Gujarat, India to importers
         )}
 
         {/* ======================= TAB 6: ADMIN PORTAL ======================= */}
-        {activeTab === "admin" && (
-          <div className="space-y-6 animate-fade-in max-w-4xl mx-auto">
-            {isAdminAuthenticated ? (
-              <div className="space-y-6">
-                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs flex justify-between items-center">
-                  <div>
-                    <h2 className="font-serif text-2xl font-bold text-slate-900 flex items-center gap-2">
-                      <Database className="w-6 h-6 text-amber-500" /> Exporter CRM Inquiries Log
-                    </h2>
-                    <p className="text-slate-500 text-xs">Reviewing submitted Request for Quotes (RFQs)</p>
-                  </div>
-                  <button
-                    onClick={handleAdminLogout}
-                    className="px-3.5 py-1.5 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-200 transition"
-                  >
-                    Logout
-                  </button>
-                </div>
-
-                {inquiriesList.length === 0 ? (
-                  <div className="text-center py-16 bg-white rounded-2xl border border-slate-200 p-8">
-                    <p className="text-slate-400 text-xs">No export RFQs submitted yet.</p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div className="md:col-span-1 space-y-3 max-h-[500px] overflow-y-auto">
-                      {inquiriesList.map((inq) => (
-                        <div
-                          key={inq.id}
-                          onClick={() => setSelectedAdminInquiry(inq)}
-                          className={`p-4 rounded-xl border transition cursor-pointer text-left ${
-                            selectedAdminInquiry?.id === inq.id ? "bg-slate-100 border-slate-900" : "bg-white border-slate-200"
-                          }`}
-                        >
-                          <div className="flex justify-between items-center text-[10px] text-slate-400 font-bold mb-1">
-                            <span className="font-mono text-amber-600">{inq.id}</span>
-                            <span>{new Date(inq.createdAt).toLocaleDateString()}</span>
-                          </div>
-                          <h4 className="font-bold text-xs text-slate-900">{inq.buyerName}</h4>
-                          <p className="text-[10px] text-slate-500">{inq.companyName} ({inq.country})</p>
-                          <div className="mt-2 text-right font-mono text-xs font-bold text-slate-800">{inq.totalWeight} kg</div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
-                      {selectedAdminInquiry ? (
-                        <>
-                          <div className="border-b border-slate-100 pb-3">
-                            <div className="text-[10px] font-mono text-slate-400">TICKET: {selectedAdminInquiry.id}</div>
-                            <h3 className="font-serif text-2xl font-bold text-slate-900">{selectedAdminInquiry.buyerName}</h3>
-                            <p className="text-xs text-slate-500">{selectedAdminInquiry.companyName} • {selectedAdminInquiry.country}</p>
-                          </div>
-
-                          <div className="text-xs space-y-1 bg-slate-50 p-3 rounded-xl">
-                            <div><strong>Email:</strong> {selectedAdminInquiry.email}</div>
-                            <div><strong>WhatsApp:</strong> {selectedAdminInquiry.whatsapp || "N/A"}</div>
-                            <div><strong>Terms:</strong> {selectedAdminInquiry.shippingTerms} to {selectedAdminInquiry.destinationPort}</div>
-                            <div><strong>Total Weight:</strong> {selectedAdminInquiry.totalWeight} kg</div>
-                          </div>
-
-                          <div>
-                            <h4 className="text-xs font-bold text-slate-400 uppercase mb-2">Requested Inventory</h4>
-                            <div className="bg-slate-50 rounded-xl p-3 text-xs space-y-1 font-mono">
-                              {selectedAdminInquiry.products.map((p) => (
-                                <div key={p.productId} className="flex justify-between">
-                                  <span>{p.productName}</span>
-                                  <strong>{p.quantityKg} kg</strong>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        </>
-                      ) : (
-                        <p className="text-slate-400 text-xs">Select an inquiry to view details</p>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="bg-white rounded-2xl border border-slate-200 p-8 max-w-md mx-auto text-center shadow-xs space-y-4">
-                <Lock className="w-8 h-8 text-amber-500 mx-auto" />
-                <h3 className="font-serif text-xl font-bold text-slate-900">Exporter Portal Access</h3>
-                <form onSubmit={handleAdminLogin} className="space-y-3">
-                  <input
-                    type="password"
-                    placeholder="Enter Passcode..."
-                    value={adminPasscode}
-                    onChange={(e) => setAdminPasscode(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-center text-sm focus:outline-none focus:border-slate-800"
-                  />
-                  {adminError && <p className="text-rose-600 text-[11px] font-bold">{adminError}</p>}
-                  <button
-                    type="submit"
-                    className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-xs uppercase transition"
-                  >
-                    Login
-                  </button>
-                </form>
-              </div>
-            )}
-          </div>
-        )}
+        {activeTab === "admin" && <AdminPortal />}
       </main>
 
       {/* FOOTER RIBBON */}
