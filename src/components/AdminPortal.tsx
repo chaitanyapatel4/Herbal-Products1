@@ -88,6 +88,7 @@ export function AdminPortal() {
   const [soldRecords, setSoldRecords] = useState<SoldInventoryRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [fetchError, setFetchError] = useState("");
+  const [storageConfigured, setStorageConfigured] = useState(true);
   const [actionMessage, setActionMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   // Sold inventory UI state
@@ -150,7 +151,9 @@ export function AdminPortal() {
 
       const inqList: InquiryRecord[] = Array.isArray(inqData?.inquiries) ? inqData.inquiries : [];
       const soldList: SoldInventoryRecord[] = Array.isArray(soldData?.records) ? soldData.records : [];
+      const isKvReady = inqData?.storageConfigured !== false && soldData?.storageConfigured !== false;
 
+      setStorageConfigured(isKvReady);
       setInquiries(inqList);
       setSoldRecords(soldList);
       setSelectedInquiryId((prev) => (prev && inqList.some((i) => i.id === prev) ? prev : inqList[0]?.id || null));
@@ -540,6 +543,15 @@ export function AdminPortal() {
           <div className="text-[11px] text-slate-400 mt-0.5">Destination countries</div>
         </div>
       </div>
+
+      {/* Storage Binding Notice (only shown on Cloudflare before DATA_KV is bound) */}
+      {!storageConfigured && (
+        <div className="px-4 py-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-xs leading-relaxed">
+          <strong>Connect Storage:</strong> To save RFQs and sold inventory permanently on Cloudflare, create a KV namespace and bind it as{" "}
+          <span className="font-mono font-bold">DATA_KV</span> under{" "}
+          <span className="font-semibold">Workers &amp; Pages → herbal-products → Settings → Bindings</span>.
+        </div>
+      )}
 
       {/* Feedback Banner */}
       {actionMessage && (

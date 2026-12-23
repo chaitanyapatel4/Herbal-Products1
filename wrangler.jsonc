@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "herbal-products",
+  "main": "worker/index.ts",
+  "compatibility_date": "2025-04-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  }
+  // Optional: after creating a KV namespace in Cloudflare Dashboard
+  // (Storage & Databases -> KV -> Create namespace), bind it as "DATA_KV"
+  // either in Workers & Pages -> herbal-products -> Settings -> Bindings,
+  // or by uncommenting below and filling in your namespace ID:
+  // "kv_namespaces": [
+  //   { "binding": "DATA_KV", "id": "YOUR_KV_NAMESPACE_ID" }
+  // ]
+}
