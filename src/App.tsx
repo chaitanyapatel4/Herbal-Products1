@@ -214,9 +214,24 @@ We export 13 premium botanical powders directly from Gujarat, India to importers
         })
       });
 
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: { text?: string; error?: string } = {};
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          throw new Error(
+            res.ok
+              ? "Received an unexpected response from the Trade Advisor. Please try again."
+              : "The Trade Advisor timed out or restarted. Please try again in a few seconds."
+          );
+        }
+      } else if (!res.ok) {
+        throw new Error("The Trade Advisor did not respond in time. Please try again in a few seconds.");
+      }
+
       if (!res.ok) {
-        throw new Error(data.error || "Server error");
+        throw new Error(data.error || "Server error while contacting the Trade Advisor.");
       }
 
       setChatMessages((prev) => [

@@ -493,42 +493,63 @@ Conversation Guidelines:
 - Invite buyers to use the interactive Export Quote Calculator with live currency conversion on our platform or message Chaitanya Patel on WhatsApp (+1 780-699-0108) or Email (info@pranshexport.com) directly.
 - Format text with clean bold headings and scannable bullet points.`;
 
-    const formattedTurns = chatList.map((msg: any) =>
-      msg.role === "user"
+    // Keep conversation compact (most recent 12 turns, bounded length)
+    const boundedChatList = chatList.slice(-12);
+
+    const formattedTurns = boundedChatList.map((msg: any) => {
+      const text = String(msg.content || msg.text || "").slice(0, 2000);
+      return msg.role === "user"
         ? {
             type: "user_input" as const,
-            content: [{ type: "text" as const, text: String(msg.content || msg.text || "") }],
+            content: [{ type: "text" as const, text }],
           }
         : {
             type: "model_output" as const,
-            content: [{ type: "text" as const, text: String(msg.content || msg.text || "") }],
-          }
-    );
+            content: [{ type: "text" as const, text }],
+          };
+    });
 
-    const modelsToTry = ["gemini-4-hydrogen", "gemini-3.5-flash-lite"];
+    const withTimeout = <T,>(promise: Promise<T>, ms: number, label: string): Promise<T> => {
+      let timer: NodeJS.Timeout;
+      return Promise.race([
+        promise,
+        new Promise<T>((_, reject) => {
+          timer = setTimeout(() => reject(Object.assign(new Error(`${label} timed out`), { status: 504 })), ms);
+        }),
+      ]).finally(() => clearTimeout(timer!));
+    };
+
+    const modelsToTry = ["gemini-3.5-flash-lite", "gemini-helium"];
     let lastError: any = null;
     let replyText: string | undefined;
 
     for (const modelName of modelsToTry) {
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          const interaction = await ai.interactions.create({
-            model: modelName,
-            input: formattedTurns,
-            system_instruction: systemInstruction,
-            store: false,
-          });
+          const interaction = await withTimeout(
+            ai.interactions.create({
+              model: modelName,
+              input: formattedTurns,
+              system_instruction: systemInstruction,
+              store: false,
+            }),
+            18000,
+            modelName
+          );
           replyText = interaction.output_text;
-          break;
+          if (replyText) break;
         } catch (err: any) {
           lastError = err;
           const status = getErrorStatus(err);
-          console.warn(`[Pransh Export] AI attempt ${attempt + 1} failed on ${modelName} (status ${status}):`, err?.message || err);
+          console.warn(
+            `[Pransh Export] AI attempt ${attempt + 1} failed on ${modelName} (status ${status}):`,
+            err?.message || err
+          );
           if (status === 503 || status === 429) {
-            await sleep(700 * (attempt + 1));
+            await sleep(500 * (attempt + 1));
             continue;
           }
-          // For non-transient errors (400/403), stop retrying this model
+          // For timeouts or non-transient errors (400/403), move straight to the next model
           break;
         }
       }
@@ -544,6 +565,11 @@ Conversation Guidelines:
     const status = getErrorStatus(error);
     console.error("Error in AI Chat advisor:", error);
 
+    if (status === 504) {
+      return res.status(504).json({
+        error: "The AI Trade Advisor took too long to respond. Please try again in a moment, or contact Chaitanya Patel directly on WhatsApp (+1 780-699-0108).",
+      });
+    }
     if (status === 503) {
       return res.status(503).json({
         error: "Our AI Trade Advisor is currently experiencing high traffic. Please wait a few seconds and try again, or contact Chaitanya Patel directly on WhatsApp (+1 780-699-0108).",
